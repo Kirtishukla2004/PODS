@@ -4,3 +4,4 @@ app = func.FunctionApp()
 
 import functions.email_ingestion
 import functions.pods_extractor
+import functions.orders_api

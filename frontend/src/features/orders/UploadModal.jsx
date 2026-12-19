@@ -8,6 +8,7 @@ export function UploadModal({ onClose, onUpload }) {
   const [file, setFile] = useState(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
+  const [isUploading, setUploading] = useState(false)
   const inputRef = useRef(null)
 
   function chooseFile(candidate) {
@@ -19,6 +20,19 @@ export function UploadModal({ onClose, onUpload }) {
     setFile(candidate)
   }
 
+  async function submitUpload() {
+    if (!file || isUploading) return
+    setUploading(true)
+    setError('')
+    try {
+      await onUpload(file)
+    } catch (uploadError) {
+      setError(uploadError.message || 'The backend could not process this upload.')
+    } finally {
+      setUploading(false)
+    }
+  }
+
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="modal-card" role="dialog" aria-modal="true" aria-labelledby="upload-title">
@@ -28,8 +42,8 @@ export function UploadModal({ onClose, onUpload }) {
           <input ref={inputRef} hidden type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => chooseFile(event.target.files?.[0])} />
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
-        <div className="modal-info"><ShieldCheck size={16} /><span>This frontend preview adds the selected document to the local session only.</span></div>
-        <div className="modal-actions"><button className="secondary-button" onClick={onClose}>Cancel</button><button className="primary-button" onClick={() => file && onUpload(file)} disabled={!file}><Paperclip size={15} /> Add attachment</button></div>
+        <div className="modal-info"><ShieldCheck size={16} /><span>The backend stores the file and queues it for purchase order extraction.</span></div>
+        <div className="modal-actions"><button className="secondary-button" onClick={onClose} disabled={isUploading}>Cancel</button><button className="primary-button" onClick={submitUpload} disabled={!file || isUploading}>{isUploading ? 'Sending to backend…' : <><Paperclip size={15} /> Upload and process</>}</button></div>
       </section>
     </div>
   )

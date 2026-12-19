@@ -1,24 +1,40 @@
-import { sampleOrders } from '../data/sampleOrders.js'
-import { createEmptyPurchaseOrder } from '../domain/orderSchema.js'
-import { formatFileSize, formatReceivedAt } from '../utils/formatValue.js'
+const API_BASE_URL = (import.meta.env.VITE_PODS_API_BASE_URL || '/api').replace(/\/$/, '')
 
-// Demo adapter: swap this implementation for HTTP calls when backend endpoints are available.
+async function request(path, options = {}) {
+  const headers = new Headers(options.headers || {})
+
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
+  } catch {
+    throw new Error(`Could not reach the PODS API at ${API_BASE_URL}. Start the Azure Functions backend or check VITE_PODS_API_BASE_URL.`)
+  }
+
+  let payload = {}
+  try { payload = await response.json() } catch { /* retain the HTTP status message below */ }
+  if (!response.ok) {
+    const error = new Error(payload.error || `PODS API request failed (${response.status}).`)
+    error.order = payload.order
+    throw error
+  }
+  return payload
+}
+
 export const orderService = {
-  getInitialOrders() {
-    return sampleOrders
+  async getOrders() {
+    const payload = await request('/orders')
+    return payload.orders || []
   },
 
-  createQueuedAttachment(file, now = new Date()) {
-    return {
-      id: `upload-${Date.now()}`,
-      fileName: file.name,
-      fileType: file.name.split('.').pop().toUpperCase(),
-      fileSize: formatFileSize(file.size),
-      emailSubject: 'Manual upload',
-      sender: 'Uploaded by Administrator',
-      received: formatReceivedAt(now),
-      status: 'Queued',
-      purchase_order: createEmptyPurchaseOrder(),
-    }
+  async uploadAttachment(file) {
+    const filename = encodeURIComponent(file.name)
+    const contentType = file.type || 'application/octet-stream'
+    const payload = await request(`/orders/upload?filename=${filename}`, {
+      method: 'POST',
+      headers: { 'Content-Type': contentType },
+      body: file,
+    })
+    if (!payload.order) throw new Error('The API accepted the upload but did not return an order record.')
+    return payload.order
   },
 }

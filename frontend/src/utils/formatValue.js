@@ -4,10 +4,3 @@ export function formatValue(value) {
   return String(value)
 }
 
-export function formatFileSize(bytes) {
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
-export function formatReceivedAt(date) {
-  return `${date.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })} · ${date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`
-}

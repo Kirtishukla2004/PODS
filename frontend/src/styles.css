@@ -14,8 +14,8 @@
   --muted:#7c898e;
   --line:#e9edef;
   --paper:#fff;
-  --green:#26745d;
-  --green-light:#eaf4ef;
+  --green:#414a4c;
+  --green-light:#eff1f1;
   --navy:#173a36
 }
 * {
@@ -346,7 +346,7 @@ button:focus-visible,input:focus-visible,select:focus-visible {
   place-items:center;
   border-radius:7px
 }
-.stat-icon.green {
+.stat-icon.neutral {
   background:#edf5f0;
   color:#398066
 }

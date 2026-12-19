@@ -12,6 +12,10 @@ stores in Blob Storage and queues in Service Bus.
 5. pip install -r requirements.txt
 6. Add your local.settings.json with credentials
 
+## Frontend
+
+The React frontend lives in `frontend/`. Start the Azure Functions host from `backend/`, configure `PODS_FUNCTION_KEY` in `frontend/.env.local`, then run `npm install` and `npm run dev` from `frontend/`. The frontend displays order records persisted by the Functions API and polls processing status while open. See `frontend/README.md` for the API routes and setup details.
+
 The purchase-order extraction pipeline uses Gemini for extraction and Microsoft
 Foundry for JSON validation. Configure `GEMINI_API_KEY`, your Foundry key as
 `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT` (the endpoint shown for your

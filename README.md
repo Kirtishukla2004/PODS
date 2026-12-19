@@ -11,3 +11,15 @@ stores in Blob Storage and queues in Service Bus.
 4. venv\Scripts\activate
 5. pip install -r requirements.txt
 6. Add your local.settings.json with credentials
+
+The purchase-order extraction pipeline uses Gemini for extraction and Microsoft
+Foundry for JSON validation. Configure `GEMINI_API_KEY`, your Foundry key as
+`AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT` (the endpoint shown for your
+Foundry model deployment), and `OPENAI_VALIDATION_DEPLOYMENT` (the deployment
+name) in the Azure Functions application settings or `backend/local.settings.json`
+for local development. For example, the endpoint may look like
+`https://<resource>.services.ai.azure.com` or
+`https://<resource>.openai.azure.com`; use the exact endpoint shown in your
+Foundry deployment details. The code adds `/openai/v1`. `OPENAI_API_KEY`,
+`AZURE_AI_FOUNDRY_ENDPOINT`, `AZURE_INFERENCE_ENDPOINT`, `AZURE_ENDPOINT`, and
+`OPENAI_VALIDATION_MODEL` are also accepted as compatibility aliases.

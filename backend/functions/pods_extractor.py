@@ -5,6 +5,7 @@ import json
 from function_app import app
 from services.blob_downloader import download_blob
 from services.dataextractergeminiAi import extract_document
+from services.datavalidationgpt import validate_extraction
 
 
 @app.service_bus_queue_trigger(
@@ -23,6 +24,7 @@ def PodsMessageExtract(msg: func.ServiceBusMessage):
 
     file_bytes = download_blob(blob_name)
 
-    result = extract_document(file_bytes, blob_name)
+    gemini_result = extract_document(file_bytes, blob_name)
+    result = validate_extraction(gemini_result)
 
     logging.info(result)

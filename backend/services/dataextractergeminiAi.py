@@ -30,10 +30,7 @@ MIME_TYPES = {
 }
 
 
-PROMPT_FILE = Path(
-    r"C:\Users\dinesh\OneDrive\Documents\Desktop\PODS\backend"
-    r"\prompts\geminipromptextraction.txt"
-)
+PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "geminipromptextraction.txt"
 
 if not PROMPT_FILE.is_file():
     raise FileNotFoundError(

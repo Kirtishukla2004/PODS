@@ -13,11 +13,15 @@ from tenacity import (
 
 logger = logging.getLogger(__name__)
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+_client = None
 
-PRIMARY_MODEL = os.environ.get("GEMINI_MODEL", "models/gemini-3.8-flash")
-FALLBACK_MODEL = os.environ.get(
-    "GEMINI_FALLBACK_MODEL", "models/gemini-3.5-flash-lite")
+def _model_id(value):
+    """Accept either an API model ID or a full `models/{id}` resource name."""
+    return value.removeprefix("models/").strip()
+
+
+PRIMARY_MODEL = _model_id(os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"))
+FALLBACK_MODEL = _model_id(os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite"))
 
 MIME_TYPES = {
     "pdf": "application/pdf",
@@ -49,7 +53,13 @@ PROMPT = PROMPT_FILE.read_text(encoding="utf-8").strip()
     reraise=True,
 )
 def _call_gemini(model: str, contents, config):
-    return client.models.generate_content(model=model, contents=contents, config=config)
+    global _client
+    if _client is None:
+        api_key = os.environ.get("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY is not configured for the Functions host")
+        _client = genai.Client(api_key=api_key)
+    return _client.models.generate_content(model=model, contents=contents, config=config)
 
 
 def extract_document(file_bytes: bytes, blob_name: str) -> str:
@@ -66,6 +76,7 @@ def extract_document(file_bytes: bytes, blob_name: str) -> str:
     config = types.GenerateContentConfig(response_mime_type="application/json")
 
     try:
+        logger.info("Starting Gemini extraction for %s with model %s", blob_name, PRIMARY_MODEL)
         response = _call_gemini(PRIMARY_MODEL, contents, config)
     except errors.ServerError:
         # Primary model kept returning 503s after retries — try the fallback model once.
@@ -74,14 +85,22 @@ def extract_document(file_bytes: bytes, blob_name: str) -> str:
         )
         response = _call_gemini(FALLBACK_MODEL, contents, config)
     except errors.ClientError as e:
-        if e.status_code == 404:
+        if e.code == 404:
             logger.error(
                 f"Model {PRIMARY_MODEL} not found — it may have been deprecated. "
                 "Check https://ai.google.dev/gemini-api/docs/models for the current model name "
                 "and update the GEMINI_MODEL app setting."
             )
+        logger.error(
+            "Gemini API rejected the extraction request (code=%s, status=%s, message=%s)",
+            e.code,
+            e.status,
+            e.message,
+        )
         raise
 
     result = response.text
-    logger.info(f"Extracted data for {blob_name}: {result}")
+    if not result or not result.strip():
+        raise ValueError(f"Gemini returned an empty extraction for {blob_name}")
+    logger.info("Gemini returned extraction JSON for %s (%d characters)", blob_name, len(result))
     return result

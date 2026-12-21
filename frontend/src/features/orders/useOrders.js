@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { deduplicateOrdersByFileName } from '../../domain/orderCollection.js'
 
 const REFRESH_INTERVAL_MS = 7000
 
@@ -28,11 +29,11 @@ export function useOrders(orderRepository) {
   const addAttachment = useCallback(async (file) => {
     try {
       const order = await orderRepository.uploadAttachment(file)
-      setOrders((currentOrders) => [order, ...currentOrders.filter((current) => current.id !== order.id)])
+      setOrders((currentOrders) => deduplicateOrdersByFileName([order, ...currentOrders.filter((current) => current.id !== order.id)]))
       setConnectionError('')
       return order
     } catch (error) {
-      if (error.order) setOrders((currentOrders) => [error.order, ...currentOrders.filter((current) => current.id !== error.order.id)])
+      if (error.order) setOrders((currentOrders) => deduplicateOrdersByFileName([error.order, ...currentOrders.filter((current) => current.id !== error.order.id)]))
       throw error
     }
   }, [orderRepository])

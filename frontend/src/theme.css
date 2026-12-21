@@ -371,6 +371,45 @@ body,
   background: #b76c62;
 }
 
+.processing-logs,
+.upload-logs {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #e4e7e7;
+  border-radius: 6px;
+  background: #f6f7f7;
+}
+
+.processing-logs h3,
+.upload-logs > b {
+  display: block;
+  margin: 0 0 8px;
+  color: #596366;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+.processing-log-line,
+.upload-logs > div {
+  display: flex;
+  gap: 9px;
+  padding: 5px 0;
+  color: #697477;
+  font: 11px/1.45 'Cascadia Code', Consolas, monospace;
+}
+
+.processing-log-line > span,
+.upload-logs > div > span {
+  min-width: 115px;
+  color: #3f494b;
+  font-weight: 600;
+}
+
+.processing-log-line p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 580px) {
   .welcome-row h1,
   .detail-title-row h1 {

@@ -1,6 +1,6 @@
 # PODS Frontend
 
-React + JavaScript + Vite frontend styled with Tailwind CSS. It connects to the Azure Functions HTTP API for document listing, uploads, processing status, and extraction results. Azure Blob Storage is used for both source attachments and the lightweight processing records; no database is introduced.
+React + JavaScript + Vite frontend styled with Tailwind CSS. Frontend uploads are sent directly to Azure Functions for Gemini extraction and Microsoft Foundry validation. The validated JSON and processing logs return in the HTTP response. Extraction JSON is not written to Blob Storage. The existing Gmail ingestion path still stores source attachments in Blob Storage for its Service Bus trigger.
 
 ## Source structure
 
@@ -33,13 +33,13 @@ Start the Functions host separately from `backend/` with `func start`. The Vite 
 ## Current screens
 
 - Login screen with the requested temporary credentials.
-- Processed order dashboard with live backend status, search, status filter, and summary cards.
-- Attachment upload sends the document bytes to the backend. The UI reports request errors, then refreshes queued/processing/failed/processed states from the API every seven seconds.
+- Processed order dashboard with search, status filter, summary cards, and duplicate filenames collapsed to the newest record. The current Functions worker keeps a bounded in-memory list; it is not durable across worker restarts or scale-out.
+- Attachment upload sends bytes directly to the backend and waits for Gemini plus Foundry to return validated JSON. Request failures include the processing stage and backend logs.
 - Purchase order detail view based on the extraction schema in the backend prompts, including structured fields, line items, raw JSON, and JSON export.
 - Order assistant UI with preview answers from the selected order. It is not connected to the planned RAG service.
 
 ## Backend integration points
 
-The existing email ingestion flow stores attachments in Blob Storage and publishes queue messages. `backend/functions/orders_api.py` adds Function-key protected endpoints: `GET /api/orders`, `GET /api/orders/{id}`, and `POST /api/orders/upload?filename=...` (raw file bytes). The upload route stores the file and queues it. The queue trigger extracts every attachment, validates the JSON, and writes `Queued`, `Processing`, `Processed`, or `Failed` records under `pods-orders/` in the configured Blob container. Failures are returned in the order record and shown in the detail page. The frontend polls the list endpoint while open.
+`backend/functions/orders_api.py` exposes Function-key protected endpoints: `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/logs`, and `POST /api/orders/upload?filename=...` (raw file bytes). The upload route calls Gemini, validates through Microsoft Foundry, and returns the validated JSON directly. Processing logs are visible in the Functions output and in the frontend order detail. Results are only held in bounded process memory; they are not persisted to Blob Storage or a database. Gmail-ingested source files still use Blob Storage and Service Bus as before, and their worker logs are recorded in the current process memory when available.
 
 The `admin` / `1234` check is a frontend-only demo gate. Keep Function keys server-side and use a real identity provider and API gateway before exposing sensitive order data in production.

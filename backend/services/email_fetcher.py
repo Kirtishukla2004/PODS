@@ -14,6 +14,19 @@ class GmailAuthError(Exception):
     pass
 
 
+def _walk_parts(payload):
+    """Yield MIME parts recursively, including parts nested in multipart bodies."""
+    for part in payload.get("parts", []):
+        yield part
+        yield from _walk_parts(part)
+
+
+def _decode_body(data):
+    # Gmail returns URL-safe base64 and may omit the trailing padding.
+    padding = "=" * ((4 - len(data) % 4) % 4)
+    return base64.urlsafe_b64decode(data + padding).decode("utf-8", errors="replace")
+
+
 def get_gmail_service():
     token_file = os.environ["GMAIL_TOKEN_FILE"]
 
@@ -70,7 +83,8 @@ def fetch_emails():
 
 
 def get_email_details(email_data):
-    headers = email_data["payload"]["headers"]
+    payload = email_data.get("payload", {})
+    headers = payload.get("headers", [])
 
     subject = next((h["value"]
                    for h in headers if h["name"] == "Subject"), "No Subject")
@@ -79,16 +93,18 @@ def get_email_details(email_data):
     received = next((h["value"]
                     for h in headers if h["name"] == "Date"),    "")
 
+    parts = list(_walk_parts(payload))
     body = ""
-    if "parts" in email_data["payload"]:
-        for part in email_data["payload"]["parts"]:
-            if part["mimeType"] == "text/plain" and "data" in part.get("body", {}):
-                body = base64.urlsafe_b64decode(
-                    part["body"]["data"]).decode("utf-8")
+    body_parts = [part for part in parts if part.get("mimeType") == "text/plain"]
+    body_parts += [part for part in parts if part.get("mimeType") == "text/html"]
+    if not parts and payload.get("body", {}).get("data"):
+        body = _decode_body(payload["body"]["data"])
+    else:
+        for part in body_parts:
+            data = part.get("body", {}).get("data")
+            if data:
+                body = _decode_body(data)
                 break
-    elif "data" in email_data["payload"].get("body", {}):
-        body = base64.urlsafe_b64decode(
-            email_data["payload"]["body"]["data"]).decode("utf-8")
 
     return {
         "id":             email_data["id"],
@@ -96,16 +112,13 @@ def get_email_details(email_data):
         "sender":         sender,
         "received":       received,
         "body":           body,
-        "hasAttachments": any(
-            part.get("filename")
-            for part in email_data["payload"].get("parts", [])
-        ),
+        "hasAttachments": any(part.get("filename") for part in parts),
     }
 
 
 def fetch_attachments(service, email_id, payload):
     attachments = []
-    for part in payload.get("parts", []):
+    for part in _walk_parts(payload):
         filename = part.get("filename", "")
         body = part.get("body", {})
         attachment_id = body.get("attachmentId")
@@ -119,7 +132,7 @@ def fetch_attachments(service, email_id, payload):
 
             attachments.append({
                 "filename":     filename,
-                "contentType":  part["mimeType"],
+                "contentType":  part.get("mimeType", "application/octet-stream"),
                 # URL-safe base64 from Gmail API
                 "contentBytes": attachment["data"],
             })

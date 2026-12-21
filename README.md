@@ -14,7 +14,7 @@ stores in Blob Storage and queues in Service Bus.
 
 ## Frontend
 
-The React frontend lives in `frontend/`. Start the Azure Functions host from `backend/`, configure `PODS_FUNCTION_KEY` in `frontend/.env.local`, then run `npm install` and `npm run dev` from `frontend/`. The frontend displays order records persisted by the Functions API and polls processing status while open. See `frontend/README.md` for the API routes and setup details.
+The React frontend lives in `frontend/`. Start the Azure Functions host from `backend/`, configure `PODS_FUNCTION_KEY` in `frontend/.env.local`, then run `npm install` and `npm run dev` from `frontend/`. Frontend uploads are processed synchronously by Azure Functions; validated JSON is returned directly in the HTTP response and is not written to Blob Storage. See `frontend/README.md` for API routes and setup details.
 
 The purchase-order extraction pipeline uses Gemini for extraction and Microsoft
 Foundry for JSON validation. Configure `GEMINI_API_KEY`, your Foundry key as

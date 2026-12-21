@@ -8,6 +8,7 @@ export function UploadModal({ onClose, onUpload }) {
   const [file, setFile] = useState(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
+  const [processingLogs, setProcessingLogs] = useState([])
   const [isUploading, setUploading] = useState(false)
   const inputRef = useRef(null)
 
@@ -24,10 +25,12 @@ export function UploadModal({ onClose, onUpload }) {
     if (!file || isUploading) return
     setUploading(true)
     setError('')
+    setProcessingLogs([])
     try {
       await onUpload(file)
     } catch (uploadError) {
       setError(uploadError.message || 'The backend could not process this upload.')
+      setProcessingLogs(uploadError.logs || [])
     } finally {
       setUploading(false)
     }
@@ -42,6 +45,7 @@ export function UploadModal({ onClose, onUpload }) {
           <input ref={inputRef} hidden type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(event) => chooseFile(event.target.files?.[0])} />
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
+        {processingLogs.length > 0 && <div className="upload-logs"><b>Backend processing log</b>{processingLogs.map((entry, index) => <div key={`${entry.stage}-${index}`}><span>{entry.stage}</span>{entry.message}</div>)}</div>}
         <div className="modal-info"><ShieldCheck size={16} /><span>The backend stores the file and queues it for purchase order extraction.</span></div>
         <div className="modal-actions"><button className="secondary-button" onClick={onClose} disabled={isUploading}>Cancel</button><button className="primary-button" onClick={submitUpload} disabled={!file || isUploading}>{isUploading ? 'Sending to backend…' : <><Paperclip size={15} /> Upload and process</>}</button></div>
       </section>

@@ -1,3 +1,5 @@
+import { deduplicateOrdersByFileName } from '../domain/orderCollection.js'
+
 const API_BASE_URL = (import.meta.env.VITE_PODS_API_BASE_URL || '/api').replace(/\/$/, '')
 
 async function request(path, options = {}) {
@@ -15,6 +17,7 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const error = new Error(payload.error || `PODS API request failed (${response.status}).`)
     error.order = payload.order
+    error.logs = payload.logs || payload.order?.processingLogs || []
     throw error
   }
   return payload
@@ -23,7 +26,7 @@ async function request(path, options = {}) {
 export const orderService = {
   async getOrders() {
     const payload = await request('/orders')
-    return payload.orders || []
+    return deduplicateOrdersByFileName(payload.orders || [])
   },
 
   async uploadAttachment(file) {

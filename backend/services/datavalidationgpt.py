@@ -39,9 +39,9 @@ def validate_extraction(extraction_json: str) -> str:
         os.environ.get("OPENAI_VALIDATION_DEPLOYMENT")
         or os.environ.get("OPENAI_VALIDATION_MODEL")
     )
-    if not deployment:
+    if not deployment or deployment.strip().upper() in {"YOUR_ACTUAL_DEPLOYMENT_NAME", "YOUR_DEPLOYMENT_NAME"}:
         raise RuntimeError(
-            "Set OPENAI_VALIDATION_DEPLOYMENT to your Microsoft Foundry model deployment name"
+            "Set OPENAI_VALIDATION_DEPLOYMENT to the actual Microsoft Foundry deployment name (the current value is empty or a placeholder)"
         )
 
     base_url = endpoint.rstrip("/")
